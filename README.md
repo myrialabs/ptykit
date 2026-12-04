@@ -153,7 +153,11 @@ const manager = new PtyKitManager({
   scrollback: 5000,         // headless xterm lines
   idleTtl: null,            // sessions live until killed; a number opts into idle reaping
   retainExitedMs: 5 * 60_000, // keep exited sessions this long for reconnect replay
-  env: { sanitize: true, inject: { MY_VAR: '1' } }, // strip runtime pollution, inject yours
+  env: {
+    sanitize: true,            // strip runtime pollution (npm_*, VITE_*, node_modules/.bin in PATH)
+    exclude: ['MY_APP_PORT'],  // drop your own server's settings so the shell doesn't inherit them
+    inject: { MY_VAR: '1' },   // add yours
+  },
 });
 ```
 

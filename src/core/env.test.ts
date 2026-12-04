@@ -49,3 +49,21 @@ test('buildPtyEnv honors caller overrides but size always wins', () => {
 	expect(env.COLUMNS).toBe('80');
 	expect(env.LINES).toBe('24');
 });
+
+test('buildPtyEnv drops excluded names, sanitized or not', () => {
+	process.env.HOST_PORT = '9141';
+	for (const sanitize of [true, false]) {
+		const env = buildPtyEnv({ sanitize, exclude: ['HOST_PORT'] }, { cols: 80, rows: 24 });
+		expect(env.HOST_PORT).toBeUndefined();
+		expect(env.MY_REAL_VAR).toBe('keep-me');
+	}
+});
+
+test('buildPtyEnv lets inject set an excluded name', () => {
+	process.env.HOST_PORT = '9141';
+	const env = buildPtyEnv(
+		{ exclude: ['HOST_PORT'], inject: { HOST_PORT: '3000' } },
+		{ cols: 80, rows: 24 },
+	);
+	expect(env.HOST_PORT).toBe('3000');
+});

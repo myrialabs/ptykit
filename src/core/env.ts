@@ -12,6 +12,14 @@ export interface EnvOptions {
 	/** Strip Bun/npm/Vite runtime pollution from `process.env`. Default `true`. */
 	sanitize?: boolean;
 	/**
+	 * Variable names removed from the inherited environment, on top of
+	 * `sanitize`. For the host's own settings — the port or host it is bound
+	 * to, a `NODE_ENV` — which describe the host process, not the shell, and
+	 * would otherwise steer whatever the user starts there. Applied whether or
+	 * not `sanitize` is on; `inject` can still set a removed name.
+	 */
+	exclude?: readonly string[];
+	/**
 	 * Variables injected/overridden after sanitizing. Merged over the terminal
 	 * defaults (`FORCE_COLOR`, `COLORTERM`, `TERM`, `TERM_PROGRAM`, `CLICOLOR`,
 	 * `LC_ALL`, `LANG`). `COLUMNS`/`LINES` are always set from the PTY size.
@@ -64,6 +72,7 @@ export function buildPtyEnv(
 	const base = sanitize
 		? getCleanSpawnEnv()
 		: ({ ...process.env } as Record<string, string>);
+	for (const name of options?.exclude ?? []) delete base[name];
 
 	const terminalDefaults: Record<string, string> = {
 		FORCE_COLOR: '1',

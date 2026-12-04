@@ -14,7 +14,7 @@ headless xterm for serialized reattach.
 import { PtyKitManager } from '@myrialabs/ptykit';
 
 const manager = new PtyKitManager({
-  env: { sanitize: true, inject: { /* extra child env vars */ } }, // R2
+  env: { sanitize: true, exclude: [/* host-only vars */], inject: { /* extra child env vars */ } }, // R2
   scrollback: 5000,                 // headless xterm lines (R6)
   idleTtl: null,                    // sessions live until killed (R4); a number opts into idle reaping
   retainExitedMs: 5 * 60_000,       // keep exited sessions this long for reconnect (R8)

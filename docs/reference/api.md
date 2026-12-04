@@ -22,6 +22,9 @@ The public surface of `@myrialabs/ptykit`, split across three entry points.
 - Backend: `loadBackend`, `detectBackendName`, `PtyBackend`, `PtyProcessHandle`.
 - Scrollback seam: `BufferStore`, `MemoryBufferStore`.
 - Env/shell: `buildPtyEnv`, `getCleanSpawnEnv`, `resolveShell`, `checkShell`.
+  `EnvOptions` is `{ sanitize?, exclude?, inject? }`: `exclude` removes named
+  variables of the host process (its port, host, `NODE_ENV`) from what the
+  shell inherits; `inject` can still set them.
 - Per-session env: `CreateSessionOptions.env` (core) and the `env` server hook
   with `SessionEnvContext` / `SessionEnvResolver`. See
   [server.md](../sdk/server.md#per-session-environment).
