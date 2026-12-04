@@ -42,6 +42,9 @@ process environment, where anything the user runs in that shell can read them.
 ## Backends
 
 `bun-pty` is the default, **tested** backend (auto-selected under Bun).
+It must be 0.5.0 or newer: older versions merge the env map over the
+environment the process started with, so a variable `sanitize` or `exclude`
+leaves out still reaches the shell. 0.6 needs Bun 1.4; 0.5.x runs on Bun 1.3.
 `node-pty` is implemented and type-correct, auto-activates under Node, but
 stays labeled **experimental** until scale and auto-detect benchmarks justify
 promoting it — see [Core concepts](../essential/core-concepts.md#backend-auto-detect)

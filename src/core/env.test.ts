@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { join } from 'node:path';
 import { buildPtyEnv, getCleanSpawnEnv } from './env.js';
 
 const saved = { ...process.env };
@@ -66,4 +67,39 @@ test('buildPtyEnv lets inject set an excluded name', () => {
 		{ cols: 80, rows: 24 },
 	);
 	expect(env.HOST_PORT).toBe('3000');
+});
+
+/**
+ * The env map must be the shell's WHOLE environment. bun-pty before 0.5.0
+ * merged it over the environment the process STARTED with, so every startup
+ * name `sanitize` or `exclude` left out came back in the shell while the
+ * tests above still passed. Hence a child process that starts with them.
+ */
+test('a real shell does not see variables left out of its env', () => {
+	const windows = process.platform === 'win32';
+	// The markers are split in the typed line, so only the output matches.
+	const line = windows
+		? 'if defined PTYKIT_HOST_VAR (echo SEEN^_HOST) & if defined VITE_LEAK (echo SEEN^_VITE) & echo END^_ENV\r'
+		: '[ -n "${PTYKIT_HOST_VAR+x}" ] && echo SEEN"_"HOST; [ -n "${VITE_LEAK+x}" ] && echo SEEN"_"VITE; echo END"_"ENV\n';
+	const script = `
+		const { PtyKitManager } = await import(${JSON.stringify(join(import.meta.dir, 'pty-kit.ts'))});
+		const manager = new PtyKitManager({ retainExitedMs: null, env: { exclude: ['PTYKIT_HOST_VAR'] } });
+		await manager.createSession({ sessionId: 'env', namespace: 'env', cwd: process.cwd(), shell: ${JSON.stringify(windows ? 'cmd.exe' : '/bin/sh')} });
+		manager.write('env', ${JSON.stringify(line)});
+		let screen = '';
+		for (let i = 0; i < 50 && !screen.includes('END_ENV'); i++) {
+			await Bun.sleep(100);
+			screen = manager.getSerializedState('env');
+		}
+		manager.dispose();
+		process.stdout.write(screen);
+		process.exit(0);
+	`;
+	const child = Bun.spawnSync([process.execPath, '-e', script], {
+		env: { ...process.env, PTYKIT_HOST_VAR: '9141', VITE_LEAK: '1' },
+	});
+	const screen = child.stdout.toString();
+	expect(screen).toContain('END_ENV');
+	expect(screen).not.toContain('SEEN_HOST');
+	expect(screen).not.toContain('SEEN_VITE');
 });
